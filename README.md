@@ -19,19 +19,29 @@ I built it to read my study PDFs, which live on my phone, directly on my Mac. It
 - **Mirror the screen** with [scrcpy](https://github.com/Genymobile/scrcpy), including sound. You can control the phone with mouse and keyboard, choose a quality preset, turn the phone's screen off while mirroring, and keep the mirror window on top.
 - **Easy pairing:** scan a QR code once. After that the app finds the phone by itself, even though the wireless debugging port changes each time.
 
-## Requirements
+## Install
 
-- macOS 12 or later (Apple Silicon or Intel)
-- Xcode Command Line Tools, to build the app: `xcode-select --install`
-- [Homebrew](https://brew.sh) packages:
+### 1. Install the phone tools (once)
+
+DroidOnMac uses Android's own `adb` tool to reach the phone, and [scrcpy](https://github.com/Genymobile/scrcpy) for mirroring. Install both with [Homebrew](https://brew.sh):
 
 ```bash
-brew install android-platform-tools scrcpy python
+brew install android-platform-tools scrcpy
 ```
 
-- An Android 11+ phone on the **same Wi-Fi** as the Mac
+### 2. Get the app
 
-## Install
+**Option A: download (easiest)**
+
+1. Download **DroidOnMac-x.y.z.dmg** from [Releases](https://github.com/nadim-titanz/DroidOnMac/releases/latest).
+2. Open it and drag **DroidOnMac** onto **Applications**.
+3. Open DroidOnMac. The first time, macOS says *"Apple could not verify DroidOnMac…"*, because the app is free and isn't signed with a paid Apple developer account. To allow it once:
+   - Go to **System Settings → Privacy & Security**, scroll down, click **Open Anyway** next to DroidOnMac, and confirm.
+   - Or run this in Terminal: `xattr -dr com.apple.quarantine /Applications/DroidOnMac.app`
+
+**Option B: build from source**
+
+This needs Xcode Command Line Tools (`xcode-select --install`).
 
 ```bash
 git clone https://github.com/nadim-titanz/DroidOnMac.git
@@ -39,9 +49,14 @@ cd DroidOnMac
 ./build_app.sh
 ```
 
-This compiles the app and installs **DroidOnMac** into `/Applications`. Open it from Spotlight (⌘Space → "DroidOnMac") and keep it in the Dock if you like.
+This builds the app and installs it into `/Applications`. Run `./build_app.sh --dmg` to make a `.dmg` in `dist/` instead.
 
-To run it without building the app, use `python3 droidonmac.py`. It opens in your browser at http://127.0.0.1:8765.
+To run it without the app, use `python3 droidonmac.py`. It opens in your browser at http://127.0.0.1:8765.
+
+### Requirements
+
+- macOS 12 or later, on Apple Silicon or Intel
+- An Android 11+ phone on the **same Wi-Fi** as the Mac
 
 ## First connection
 

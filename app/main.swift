@@ -33,6 +33,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
 
+        let toolDirs = ["/opt/homebrew/bin", "/usr/local/bin", "\(NSHomeDirectory())/Library/Android/sdk/platform-tools"]
+        let hasAdb = toolDirs.contains { FileManager.default.isExecutableFile(atPath: "\($0)/adb") }
+        if !hasAdb {
+            needTools()
+            return
+        }
+
         DispatchQueue.global().async {
             if !self.ping() { self.startServer() }
             for _ in 0..<60 {
@@ -76,6 +83,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         FileManager.default.createFile(atPath: log, contents: nil)
         if let h = FileHandle(forWritingAtPath: log) { p.standardOutput = h; p.standardError = h }
         do { try p.run(); server = p } catch { DispatchQueue.main.async { self.fail("Couldn't start Python: \(error.localizedDescription)") } }
+    }
+
+    func needTools() {
+        let cmd = "brew install android-platform-tools scrcpy"
+        let a = NSAlert()
+        a.messageText = "DroidOnMac needs adb to talk to your phone"
+        a.informativeText = "Install it once with Homebrew (https://brew.sh). Open Terminal and run:\n\n\(cmd)\n\nscrcpy is only needed for screen mirroring. Then open DroidOnMac again."
+        a.addButton(withTitle: "Copy command & Quit")
+        a.addButton(withTitle: "Open brew.sh")
+        a.addButton(withTitle: "Quit")
+        switch a.runModal() {
+        case .alertFirstButtonReturn:
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(cmd, forType: .string)
+        case .alertSecondButtonReturn:
+            NSWorkspace.shared.open(URL(string: "https://brew.sh")!)
+        default: break
+        }
+        NSApp.terminate(nil)
     }
 
     func fail(_ msg: String) {
