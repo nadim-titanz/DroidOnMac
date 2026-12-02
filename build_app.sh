@@ -1,16 +1,16 @@
 #!/bin/bash
-# Builds "Phone Files.app" (native window) and installs it to /Applications.
-# Re-run after editing phonefiles.py / index.html / app/*.swift.
+# Builds "DroidOnMac.app" (native window) and installs it to /Applications.
+# Re-run after editing droidonmac.py / index.html / app/*.swift.
 set -e
 cd "$(dirname "$0")"
-APP="Phone Files.app"
+APP="DroidOnMac.app"
 BUILD="$(mktemp -d)"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp phonefiles.py index.html "$APP/Contents/Resources/"
+cp droidonmac.py index.html "$APP/Contents/Resources/"
 
 echo "Compiling…"
-swiftc -O -o "$APP/Contents/MacOS/PhoneFiles" app/main.swift -framework Cocoa -framework WebKit
+swiftc -O -o "$APP/Contents/MacOS/DroidOnMac" app/main.swift -framework Cocoa -framework WebKit
 
 echo "Making icon…"
 swiftc -o "$BUILD/icon" app/icon.swift -framework Cocoa
@@ -26,10 +26,10 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>Phone Files</string>
-  <key>CFBundleDisplayName</key><string>Phone Files</string>
-  <key>CFBundleIdentifier</key><string>local.phonefiles</string>
-  <key>CFBundleExecutable</key><string>PhoneFiles</string>
+  <key>CFBundleName</key><string>DroidOnMac</string>
+  <key>CFBundleDisplayName</key><string>DroidOnMac</string>
+  <key>CFBundleIdentifier</key><string>local.droidonmac</string>
+  <key>CFBundleExecutable</key><string>DroidOnMac</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.1</string>

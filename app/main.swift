@@ -1,4 +1,4 @@
-// Phone Files — native Mac window around the local phonefiles.py server.
+// DroidOnMac — native Mac window around the local droidonmac.py server.
 import Cocoa
 import WebKit
 
@@ -25,11 +25,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1150, height: 740),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "Phone Files"
+        window.title = "DroidOnMac"
         window.contentView = web
         window.minSize = NSSize(width: 640, height: 420)
-        window.setFrameAutosaveName("PhoneFilesMain")
-        if !window.setFrameUsingName("PhoneFilesMain") { window.center() }
+        window.setFrameAutosaveName("DroidOnMacMain")
+        if !window.setFrameUsingName("DroidOnMacMain") { window.center() }
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
 
@@ -42,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
                 }
                 Thread.sleep(forTimeInterval: 0.25)
             }
-            DispatchQueue.main.async { self.fail("The background service didn't start. Details are in ~/Library/Logs/PhoneFiles.log") }
+            DispatchQueue.main.async { self.fail("The background service didn't start. Details are in ~/Library/Logs/DroidOnMac.log") }
         }
     }
 
@@ -65,14 +65,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
             .first { FileManager.default.isExecutableFile(atPath: $0) } ?? "/usr/bin/python3"
         let p = Process()
         p.executableURL = URL(fileURLWithPath: python)
-        p.arguments = ["\(res)/phonefiles.py", "--no-browser"]
+        p.arguments = ["\(res)/droidonmac.py", "--no-browser"]
         var env = ProcessInfo.processInfo.environment
         let home = NSHomeDirectory()
         env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:\(home)/Library/Android/sdk/platform-tools:/usr/bin:/bin:/usr/sbin:/sbin"
         p.environment = env
         let logDir = "\(home)/Library/Logs"
         try? FileManager.default.createDirectory(atPath: logDir, withIntermediateDirectories: true)
-        let log = "\(logDir)/PhoneFiles.log"
+        let log = "\(logDir)/DroidOnMac.log"
         FileManager.default.createFile(atPath: log, contents: nil)
         if let h = FileHandle(forWritingAtPath: log) { p.standardOutput = h; p.standardError = h }
         do { try p.run(); server = p } catch { DispatchQueue.main.async { self.fail("Couldn't start Python: \(error.localizedDescription)") } }
@@ -80,7 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
 
     func fail(_ msg: String) {
         let a = NSAlert()
-        a.messageText = "Phone Files couldn't start"
+        a.messageText = "DroidOnMac couldn't start"
         a.informativeText = msg
         a.runModal()
         NSApp.terminate(nil)
@@ -104,8 +104,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         w.title = (path as NSString).lastPathComponent
         w.contentView = child
         w.isReleasedWhenClosed = false
-        w.setFrameAutosaveName("PhoneFilesViewer")
-        if !w.setFrameUsingName("PhoneFilesViewer") { w.center() }
+        w.setFrameAutosaveName("DroidOnMacViewer")
+        if !w.setFrameUsingName("DroidOnMacViewer") { w.center() }
         w.makeKeyAndOrderFront(nil)
         extraWindows.append(w)
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak self] _ in
@@ -147,10 +147,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         func item(_ t: String, _ s: Selector?, _ k: String, _ mods: NSEvent.ModifierFlags = .command) -> NSMenuItem {
             let i = NSMenuItem(title: t, action: s, keyEquivalent: k); i.keyEquivalentModifierMask = mods; return i
         }
-        sub("Phone Files", [
-            item("Hide Phone Files", #selector(NSApplication.hide(_:)), "h"),
+        sub("DroidOnMac", [
+            item("Hide DroidOnMac", #selector(NSApplication.hide(_:)), "h"),
             .separator(),
-            item("Quit Phone Files", #selector(NSApplication.terminate(_:)), "q"),
+            item("Quit DroidOnMac", #selector(NSApplication.terminate(_:)), "q"),
         ])
         sub("Edit", [
             item("Undo", Selector(("undo:")), "z"),

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Phone Files — browse your Android phone's storage from the Mac over wireless debugging (adb).
+"""DroidOnMac — browse your Android phone's storage from the Mac over wireless debugging (adb).
 
-Run:  python3 phonefiles.py      then open http://127.0.0.1:8765
+Run:  python3 droidonmac.py      then open http://127.0.0.1:8765
 Only listens on 127.0.0.1, so nothing on your network can reach it.
 """
 import hashlib
@@ -24,8 +24,8 @@ from pathlib import Path
 
 PORT = int(os.environ.get("PHONEFILES_PORT", "8765"))
 HERE = Path(__file__).resolve().parent
-CACHE = Path.home() / "Library" / "Caches" / "PhoneFiles"
-SAVE_DIR = Path.home() / "Downloads" / "Phone Files"
+CACHE = Path.home() / "Library" / "Caches" / "DroidOnMac"
+SAVE_DIR = Path.home() / "Downloads" / "DroidOnMac"
 CACHE_LIMIT = 2 * 1024**3  # keep at most ~2 GB of opened files
 ADB = shutil.which("adb") or next(
     (p for p in ["/opt/homebrew/bin/adb", "/usr/local/bin/adb",
@@ -34,7 +34,7 @@ ADB = shutil.which("adb") or next(
 
 SCRCPY = shutil.which("scrcpy") or next(
     (p for p in ["/opt/homebrew/bin/scrcpy", "/usr/local/bin/scrcpy"] if os.path.exists(p)), None)
-MIRROR_LOG = Path.home() / "Library" / "Logs" / "PhoneFiles-mirror.log"
+MIRROR_LOG = Path.home() / "Library" / "Logs" / "DroidOnMac-mirror.log"
 QUALITY = {  # tuned for Wi-Fi
     "fast": ["-m", "1024", "-b", "4M", "--max-fps", "30"],
     "balanced": ["-m", "1600", "-b", "8M", "--max-fps", "60"],
@@ -294,7 +294,7 @@ class Handler(BaseHTTPRequestHandler):
         if origin and urllib.parse.urlparse(origin).netloc not in self.ALLOWED:
             return False
         # A custom header can't be sent cross-site without a CORS preflight, which this server never approves.
-        return not post or self.headers.get("X-PhoneFiles") == "1"
+        return not post or self.headers.get("X-DroidOnMac") == "1"
 
     def do_GET(self):
         if not self.trusted(post=False):
@@ -400,7 +400,7 @@ class Handler(BaseHTTPRequestHandler):
                 state["serial"] = None
                 self.send_json({"ok": True})
             elif u.path == "/api/qr/start":
-                state["qr"] = {"name": "phonefiles-" + secrets.token_hex(3),
+                state["qr"] = {"name": "droidonmac-" + secrets.token_hex(3),
                                "pass": secrets.token_hex(4), "t": time.time()}
                 qr = state["qr"]
                 self.send_json({"text": f"WIFI:T:ADB;S:{qr['name']};P:{qr['pass']};;"})
@@ -492,7 +492,7 @@ def main():
         return
     threading.Thread(target=auto_connect, daemon=True).start()
     url = f"http://127.0.0.1:{PORT}"
-    print(f"Phone Files running at {url}  (Ctrl+C to stop)")
+    print(f"DroidOnMac running at {url}  (Ctrl+C to stop)")
     if "--no-browser" not in sys.argv:
         webbrowser.open(url)
     def on_term(*_):
