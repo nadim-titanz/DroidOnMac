@@ -4,6 +4,10 @@
 
 **Connect your Android phone to your Mac or MacBook over Wi-Fi.** Browse files, open PDFs, transfer files both ways and mirror the screen, all without a USB cable.
 
+<a href="media/DroidOnMac-explainer.mp4"><img src="media/demo.gif" alt="DroidOnMac explainer video preview" width="100%"></a>
+
+▶️ **[Watch the 45-second explainer video](media/DroidOnMac-explainer.mp4)**
+
 A small Mac app for opening your Android phone's files over Wi-Fi, without cables or "send to Mac" steps. Browse folders, open PDFs right away, copy files both ways, and mirror the phone's screen.
 
 I built it to read my study PDFs, which live on my phone, directly on my Mac. It works with any Android 11+ phone that has **Wireless debugging**. I've tested it on a Nothing Phone (3a).
