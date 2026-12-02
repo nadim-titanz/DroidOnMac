@@ -1,4 +1,6 @@
-# Phone Files
+# Phone Files — Android Wireless File Manager for Mac
+
+**Connect your Android phone to your Mac or MacBook over Wi-Fi.** Browse files, open PDFs, transfer files both ways and mirror the screen, all without a USB cable.
 
 A small Mac app for opening your Android phone's files over Wi-Fi, without cables or "send to Mac" steps. Browse folders, open PDFs right away, copy files both ways, and mirror the phone's screen.
 
@@ -30,8 +32,8 @@ brew install android-platform-tools scrcpy python
 ## Install
 
 ```bash
-git clone https://github.com/nadim-titanz/phone-files.git
-cd phone-files
+git clone https://github.com/nadim-titanz/android-wireless-file-manager-mac.git
+cd android-wireless-file-manager-mac
 ./build_app.sh
 ```
 
@@ -95,3 +97,7 @@ After changing any file, run `./build_app.sh` again.
 - **Mirror doesn't start:** unlock the phone and try **Smooth** quality. Details are in `~/Library/Logs/PhoneFiles-mirror.log`.
 - **App logs:** `~/Library/Logs/PhoneFiles.log`.
 - **Edits made in Preview** stay on the Mac copy. Use Upload to send the edited file back to the phone.
+
+## License
+
+[MIT](LICENSE): free to use, change and share.
