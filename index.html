@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone Files</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root {
+  --bg: #f6f6f4; --panel: #ffffff; --line: #e4e4df; --text: #1b1b1a; --muted: #6f6f69;
+  --accent: #d71921; --accent-soft: #fde8e9; --hover: #f0f0ec; --ok: #1f8a4c;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111111; --panel: #1a1a1a; --line: #2c2c2c; --text: #ececec; --muted: #8d8d8d;
+          --accent: #ff3b41; --accent-soft: #3a1416; --hover: #232323; --ok: #45c47a; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+       font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Inter", sans-serif; height: 100vh; display: flex; flex-direction: column; }
+button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line);
+         border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+button:hover { background: var(--hover); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover { filter: brightness(1.08); }
+button:disabled { opacity: .5; cursor: default; }
+input[type=text] { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line);
+                   border-radius: 8px; padding: 6px 10px; outline: none; }
+input[type=text]:focus { border-color: var(--accent); }
+
+header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.logo { font-family: var(--mono); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; }
+.logo span { color: var(--accent); }
+.dev { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.dot.on { background: var(--ok); }
+
+.wrap { flex: 1; display: flex; min-height: 0; }
+aside { width: 230px; border-right: 1px solid var(--line); padding: 12px 8px; overflow-y: auto; flex-shrink: 0; }
+aside h4 { margin: 14px 8px 6px; font: 600 11px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+aside h4:first-child { margin-top: 0; }
+.nav { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer;
+       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav:hover { background: var(--hover); }
+.nav.active { background: var(--accent-soft); color: var(--accent); }
+.nav .x { margin-left: auto; opacity: 0; color: var(--muted); padding: 0 4px; }
+.nav:hover .x { opacity: 1; }
+.empty-note { color: var(--muted); font-size: 12px; padding: 2px 8px; }
+
+main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-weight: 500; margin-right: auto; min-width: 0; }
+.crumbs a { cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+.crumbs a:hover { background: var(--hover); }
+.crumbs .sep { color: var(--muted); }
+label.toggle { display: flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; user-select: none; }
+
+.list { flex: 1; overflow-y: auto; position: relative; }
+.row { display: grid; grid-template-columns: 28px 1fr 90px 120px 150px; align-items: center; gap: 8px;
+       padding: 7px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.row:hover { background: var(--hover); }
+.row .ic { font-size: 17px; text-align: center; }
+.row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .nm small { display: block; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+.row .meta { color: var(--muted); font-size: 12px; font-family: var(--mono); text-align: right; }
+.row .acts { display: flex; gap: 4px; justify-content: flex-end; opacity: 0; }
+.row:hover .acts { opacity: 1; }
+.row .acts button { padding: 3px 8px; font-size: 12px; }
+.head { position: sticky; top: 0; background: var(--bg); cursor: default; font: 600 11px var(--mono);
+        color: var(--muted); text-transform: uppercase; letter-spacing: .06em; z-index: 1; }
+.head:hover { background: var(--bg); }
+.msg { padding: 40px 16px; text-align: center; color: var(--muted); }
+.msg button { margin-top: 12px; }
+.drop { position: absolute; inset: 8px; border: 2px dashed var(--accent); border-radius: 12px; background: var(--accent-soft);
+        display: none; align-items: center; justify-content: center; font-weight: 600; color: var(--accent); z-index: 5; }
+.list.dragging .drop { display: flex; }
+
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
+         padding: 9px 16px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 80vw; }
+.toast.show { opacity: 1; }
+
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+.modal-bg.show { display: flex; }
+.modal { background: var(--panel); border-radius: 14px; width: 520px; max-width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px; }
+.modal h2 { margin: 0 0 4px; font-size: 18px; }
+.modal p { color: var(--muted); margin: 4px 0 12px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 14px 0; }
+.tabs div { padding: 8px 12px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs div.on { color: var(--text); border-color: var(--accent); }
+.pane { display: none; } .pane.on { display: block; }
+ol { padding-left: 20px; margin: 8px 0 14px; } ol li { margin: 4px 0; }
+.qr { display: flex; justify-content: center; padding: 14px; background: #fff; border-radius: 10px; width: fit-content; margin: 0 auto 10px; }
+.status { text-align: center; color: var(--muted); min-height: 20px; font-size: 13px; }
+.form { display: flex; gap: 8px; flex-wrap: wrap; } .form input { flex: 1; min-width: 120px; }
+.err { color: var(--accent); white-space: pre-wrap; font-size: 13px; margin-top: 8px; }
+.modal .close { float: right; }
+kbd { font-family: var(--mono); font-size: 12px; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+
+.mirror-wrap { position: relative; }
+#mirrorBtn.live { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.mirror-pop { display: none; position: absolute; right: 0; top: calc(100% + 8px); width: 290px; background: var(--panel);
+              border: 1px solid var(--line); border-radius: 12px; padding: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.25);
+              z-index: 8; color: var(--text); }
+.mirror-pop.show { display: block; }
+.mirror-pop .mp-title { font-weight: 600; margin-bottom: 10px; }
+.mirror-pop label { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; }
+.mirror-pop select { margin-left: auto; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+.mirror-pop .mp-hint { color: var(--muted); font-size: 12px; margin-top: 10px; line-height: 1.5; }
+
+@media (max-width: 760px) {
+  aside { display: none; }
+  .row { grid-template-columns: 24px 1fr 80px; }
+  .row .date, .row .acts { display: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Phone<span>.</span>Files</div>
+  <div class="dev">
+    <div class="dot" id="dot"></div>
+    <span id="devname">Checking…</span>
+    <select id="devsel" style="display:none"></select>
+    <div class="mirror-wrap">
+      <button id="mirrorBtn" title="Show and control the phone screen on the Mac" disabled>▶ Mirror</button>
+      <div class="mirror-pop" id="mirrorPop">
+        <div class="mp-title">Mirror phone screen</div>
+        <label>Quality
+          <select id="mQuality">
+            <option value="fast">Smooth (weak Wi-Fi)</option>
+            <option value="balanced" selected>Balanced</option>
+            <option value="high">Sharp (strong Wi-Fi)</option>
+          </select>
+        </label>
+        <label class="ck"><input type="checkbox" id="mAudio" checked> Play phone sound on Mac</label>
+        <label class="ck"><input type="checkbox" id="mScreenOff"> Turn phone screen off (saves battery)</label>
+        <label class="ck"><input type="checkbox" id="mOnTop"> Keep mirror window on top</label>
+        <button class="primary" id="mirrorStart" style="width:100%;margin-top:6px">Start mirroring</button>
+        <div class="err" id="mirrorErr"></div>
+        <div class="mp-hint">In the mirror window: click = tap, scroll = swipe, right-click = Back, middle-click = Home, type to enter text. <kbd>⌘</kbd><kbd>F</kbd> fullscreen.</div>
+      </div>
+    </div>
+    <button id="connectBtn" class="primary">Connect phone</button>
+    <button id="quitBtn" title="Stop the app">Quit</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <aside>
+    <h4>Places</h4>
+    <div id="places"></div>
+    <h4>Pinned</h4>
+    <div id="pins"></div>
+    <h4>Recent files</h4>
+    <div id="recent"></div>
+  </aside>
+  <main>
+    <div class="toolbar">
+      <div class="crumbs" id="crumbs"></div>
+      <input type="text" id="filter" placeholder="Filter this folder…  ( / )" style="width:200px">
+      <label class="toggle"><input type="checkbox" id="pdfOnly"> PDFs only</label>
+      <button id="pinBtn" title="Pin this folder to the sidebar">☆ Pin</button>
+      <button id="findBtn" title="Search every folder on the phone for PDFs">Find all PDFs</button>
+      <button id="uploadBtn" title="Copy files from the Mac into this folder">Upload</button>
+      <button id="refreshBtn" title="Reload">↻</button>
+      <input type="file" id="fileInput" multiple style="display:none">
+    </div>
+    <div class="list" id="list">
+      <div class="drop">Drop to copy into this folder on the phone</div>
+      <div id="rows"></div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <button class="close" id="closeModal">✕</button>
+    <h2>Connect your phone</h2>
+    <p>Phone and Mac must be on the same Wi-Fi. On the phone: <b>Settings → System → Developer options → Wireless debugging</b> → turn it on.</p>
+    <div class="tabs">
+      <div data-t="auto" class="on">Already paired</div>
+      <div data-t="qr">Pair with QR</div>
+      <div data-t="code">Pair with code</div>
+    </div>
+    <div class="pane on" data-p="auto">
+      <p>If you've paired this Mac before, just make sure Wireless debugging is on and press Connect. The app finds the phone by itself.</p>
+      <button class="primary" id="autoBtn">Connect</button>
+      <div class="err" id="autoErr"></div>
+      <p style="margin-top:16px">Or type the IP address &amp; port shown at the top of the Wireless debugging screen:</p>
+      <div class="form"><input type="text" id="connAddr" placeholder="192.168.1.23:41235"><button id="connBtn">Connect</button></div>
+      <div class="err" id="connErr"></div>
+    </div>
+    <div class="pane" data-p="qr">
+      <ol>
+        <li>In Wireless debugging, tap <b>Pair device with QR code</b>.</li>
+        <li>Scan this code with the phone.</li>
+      </ol>
+      <div class="qr" id="qrbox"></div>
+      <div class="status" id="qrStatus"></div>
+      <div style="text-align:center"><button id="qrRetry" style="display:none">Make a new code</button></div>
+    </div>
+    <div class="pane" data-p="code">
+      <ol>
+        <li>In Wireless debugging, tap <b>Pair device with pairing code</b>.</li>
+        <li>Type the <b>IP address &amp; Port</b> and the <b>6-digit code</b> it shows.</li>
+      </ol>
+      <div class="form">
+        <input type="text" id="pairAddr" placeholder="192.168.1.23:37099">
+        <input type="text" id="pairCode" placeholder="123456" style="max-width:110px">
+        <button class="primary" id="pairBtn">Pair</button>
+      </div>
+      <div class="err" id="pairErr"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const PLACES = [
+  ["📱", "Phone storage", "/sdcard"], ["⬇️", "Download", "/sdcard/Download"],
+  ["📄", "Documents", "/sdcard/Documents"], ["🖼️", "Pictures", "/sdcard/Pictures"],
+  ["📷", "Camera", "/sdcard/DCIM/Camera"], ["💬", "WhatsApp docs", "/sdcard/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Documents"],
+];
+let cwd = store.get("cwd", "/sdcard");
+let items = [], mode = "dir", connected = false;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-PhoneFiles": "1" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  return j;
+}
+function toast(t, ms = 2600) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), ms); }
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function size(b) { if (b < 1024) return b + " B"; const u = ["KB", "MB", "GB"]; let i = -1; do { b /= 1024; i++; } while (b >= 1024 && i < 2); return b.toFixed(b < 10 ? 1 : 0) + " " + u[i]; }
+function date(t) { return t ? new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : ""; }
+function icon(it) {
+  if (it.dir) return "📁";
+  const e = it.name.split(".").pop().toLowerCase();
+  if (e === "pdf") return "📕";
+  if (["jpg","jpeg","png","gif","webp","heic"].includes(e)) return "🖼️";
+  if (["mp4","mkv","mov","webm"].includes(e)) return "🎞️";
+  if (["mp3","m4a","wav","ogg","opus","aac"].includes(e)) return "🎵";
+  if (["doc","docx","txt","md","rtf","odt"].includes(e)) return "📝";
+  if (["ppt","pptx","key"].includes(e)) return "📊";
+  if (["xls","xlsx","csv"].includes(e)) return "📈";
+  if (["zip","rar","7z"].includes(e)) return "🗜️";
+  return "📄";
+}
+const join = (d, n) => (d.endsWith("/") ? d : d + "/") + n;
+const isPdf = n => n.toLowerCase().endsWith(".pdf");
+
+// ---------- device status
+async function refreshStatus() {
+  try {
+    const s = await api("/api/status");
+    const ready = s.devices.filter(d => d.state === "device");
+    connected = !!s.serial;
+    $("#dot").classList.toggle("on", connected);
+    const sel = $("#devsel");
+    if (ready.length > 1) {
+      sel.style.display = ""; $("#devname").style.display = "none";
+      sel.innerHTML = ready.map(d => `<option value="${esc(d.serial)}" ${d.serial === s.serial ? "selected" : ""}>${esc(d.model || d.serial)}${d.wireless ? " (Wi-Fi)" : " (USB)"}</option>`).join("");
+    } else {
+      sel.style.display = "none"; $("#devname").style.display = "";
+      const d = ready[0];
+      const offline = s.devices.find(d => d.state !== "device");
+      $("#devname").textContent = d ? `${d.model || d.serial}${d.wireless ? " · Wi-Fi" : " · USB"}`
+        : offline ? `Phone ${offline.state} — re-connect` : "Not connected";
+    }
+    mirroring = !!s.mirroring; hasScrcpy = s.scrcpy;
+    const mb = $("#mirrorBtn");
+    mb.disabled = !connected && !mirroring;
+    mb.textContent = mirroring ? "■ Stop mirror" : "▶ Mirror";
+    mb.classList.toggle("live", mirroring);
+    if (mirroring) $("#mirrorPop").classList.remove("show");
+    $("#connectBtn").textContent = connected ? "Disconnect" : "Connect phone";
+    $("#connectBtn").classList.toggle("primary", !connected);
+    return connected;
+  } catch (e) { $("#devname").textContent = "App not running"; return false; }
+}
+$("#devsel").onchange = async e => { await api("/api/select", { serial: e.target.value }); load(cwd); };
+$("#connectBtn").onclick = async () => {
+  if (connected) { await api("/api/disconnect", {}); await refreshStatus(); render(); return; }
+  openModal();
+};
+$("#quitBtn").onclick = async () => { if (!confirm("Stop Phone Files?")) return; await api("/api/quit", {}); document.body.innerHTML = '<div class="msg">Phone Files stopped. Open the app again to restart.</div>'; };
+
+// ---------- mirror (scrcpy)
+let mirroring = false, hasScrcpy = true;
+const mOpts = store.get("mirrorOpts", { quality: "balanced", audio: true, screenOff: false, onTop: false });
+$("#mQuality").value = mOpts.quality; $("#mAudio").checked = mOpts.audio;
+$("#mScreenOff").checked = mOpts.screenOff; $("#mOnTop").checked = mOpts.onTop;
+$("#mirrorBtn").onclick = async e => {
+  e.stopPropagation();
+  if (mirroring) { await api("/api/mirror/stop", {}); toast("Mirror stopped"); refreshStatus(); return; }
+  $("#mirrorErr").textContent = hasScrcpy ? "" : "scrcpy isn't installed. In Terminal run:  brew install scrcpy";
+  $("#mirrorPop").classList.toggle("show");
+};
+$("#mirrorPop").onclick = e => e.stopPropagation();
+document.addEventListener("click", () => $("#mirrorPop").classList.remove("show"));
+$("#mirrorStart").onclick = e => busy(e.target, async () => {
+  const o = { quality: $("#mQuality").value, audio: $("#mAudio").checked, screenOff: $("#mScreenOff").checked, onTop: $("#mOnTop").checked };
+  store.set("mirrorOpts", o);
+  $("#mirrorErr").textContent = "";
+  try { await api("/api/mirror", o); $("#mirrorPop").classList.remove("show"); toast("Mirror window opened"); }
+  catch (er) { $("#mirrorErr").textContent = er.message; }
+  refreshStatus();
+});
+
+// ---------- browsing
+async function load(path) {
+  mode = "dir"; cwd = path; store.set("cwd", cwd);
+  renderCrumbs(); renderSide();
+  $("#rows").innerHTML = '<div class="msg">Loading…</div>';
+  if (!connected && !(await refreshStatus())) { render(); return; }
+  try { items = (await api("/api/ls?path=" + encodeURIComponent(path))).items; render(); }
+  catch (e) { $("#rows").innerHTML = `<div class="msg">${esc(e.message)}<br><button onclick="load('/sdcard')">Go to phone storage</button> <button onclick="load(cwd)">Try again</button></div>`; refreshStatus(); }
+}
+async function findPdfs() {
+  mode = "find"; renderCrumbs(); renderSide();
+  $("#rows").innerHTML = '<div class="msg">Searching the whole phone for PDFs… (takes a few seconds)</div>';
+  try { items = (await api("/api/find?ext=pdf")).items; render(); }
+  catch (e) { $("#rows").innerHTML = `<div class="msg">${esc(e.message)}<br><button onclick="findPdfs()">Try again</button></div>`; }
+}
+function renderCrumbs() {
+  const c = $("#crumbs");
+  if (mode === "find") { c.innerHTML = `<a onclick="load(cwd)">← Back</a><span class="sep">/</span><span>All PDFs on phone</span>`; $("#pinBtn").style.display = "none"; return; }
+  $("#pinBtn").style.display = "";
+  const parts = cwd.split("/").filter(Boolean);
+  let html = "", acc = "";
+  parts.forEach((p, i) => { acc += "/" + p; const label = acc === "/sdcard" ? "Phone" : p;
+    html += (i ? '<span class="sep">›</span>' : "") + `<a data-p="${esc(acc)}">${esc(label)}</a>`; });
+  c.innerHTML = html;
+  c.querySelectorAll("a[data-p]").forEach(a => a.onclick = () => load(a.dataset.p));
+  $("#pinBtn").textContent = store.get("pins", []).includes(cwd) ? "★ Pinned" : "☆ Pin";
+}
+function render() {
+  const rows = $("#rows");
+  if (!connected) {
+    rows.innerHTML = `<div class="msg">No phone connected.<br><button class="primary" onclick="openModal()">Connect phone</button></div>`; return;
+  }
+  const f = $("#filter").value.toLowerCase(), pdf = $("#pdfOnly").checked;
+  const shown = items.filter(it => (!f || it.name.toLowerCase().includes(f)) && (!pdf || it.dir || isPdf(it.name)));
+  if (!shown.length) { rows.innerHTML = `<div class="msg">${items.length ? "Nothing matches the filter." : "This folder is empty."}</div>`; return; }
+  rows.innerHTML = `<div class="row head"><div></div><div>Name</div><div class="meta">Size</div><div class="meta date">Modified</div><div></div></div>` +
+    shown.map((it, i) => {
+      const path = it.path || join(cwd, it.name);
+      const sub = mode === "find" ? `<small>${esc(path.replace(/^\/(sdcard|storage\/emulated\/0)\/?/, "").split("/").slice(0, -1).join(" / ") || "Phone")}</small>` : "";
+      return `<div class="row" data-i="${i}" data-path="${esc(path)}" data-dir="${it.dir ? 1 : ""}">
+        <div class="ic">${icon(it)}</div><div class="nm">${esc(it.name)}${sub}</div>
+        <div class="meta">${it.dir ? "" : size(it.size)}</div><div class="meta date">${date(it.mtime)}</div>
+        <div class="acts">${it.dir ? "" : `<button data-a="preview" title="Open in the Mac's Preview app">Preview</button><button data-a="save" title="Copy to Downloads/Phone Files">Save</button>`}</div></div>`;
+    }).join("");
+  rows.querySelectorAll(".row[data-path]").forEach(r => r.onclick = e => {
+    const path = r.dataset.path, a = e.target.dataset?.a;
+    if (a) { e.stopPropagation(); action(a, path); return; }
+    if (r.dataset.dir) load(path); else openFile(path);
+  });
+}
+function addRecent(path) { let r = store.get("recent", []).filter(p => p !== path); r.unshift(path); store.set("recent", r.slice(0, 12)); renderSide(); }
+function openFile(path) {
+  addRecent(path);
+  window.open("/file?path=" + encodeURIComponent(path), "_blank");
+  toast("Opening " + path.split("/").pop() + "…");
+}
+async function action(a, path) {
+  toast(a === "preview" ? "Opening in Preview…" : "Saving to Mac…", 10000);
+  try {
+    if (a === "preview") { await api("/api/open", { path }); addRecent(path); toast("Opened in Preview"); }
+    else { const r = await api("/api/save", { path }); toast("Saved to " + r.saved.replace(/^.*\/Downloads/, "Downloads")); }
+  } catch (e) { toast("Failed: " + e.message, 5000); }
+}
+
+// ---------- sidebar
+function renderSide() {
+  const nav = (ic, label, path, extra = "") => `<div class="nav ${mode === "dir" && cwd === path ? "active" : ""}" data-p="${esc(path)}" title="${esc(path)}">${ic} <span>${esc(label)}</span>${extra}</div>`;
+  $("#places").innerHTML = PLACES.map(([i, l, p]) => nav(i, l, p)).join("");
+  const pins = store.get("pins", []);
+  $("#pins").innerHTML = pins.length ? pins.map(p => nav("📌", p.split("/").pop(), p, `<span class="x" data-unpin="${esc(p)}">✕</span>`)).join("") : '<div class="empty-note">Pin your study folders for one-click access.</div>';
+  const rec = store.get("recent", []);
+  $("#recent").innerHTML = rec.length ? rec.map(p => `<div class="nav" data-f="${esc(p)}" title="${esc(p)}">${icon({ name: p })} <span>${esc(p.split("/").pop())}</span></div>`).join("") : '<div class="empty-note">Files you open show up here.</div>';
+  document.querySelectorAll("aside .nav").forEach(n => n.onclick = e => {
+    if (e.target.dataset.unpin) { store.set("pins", store.get("pins", []).filter(p => p !== e.target.dataset.unpin)); renderSide(); renderCrumbs(); return; }
+    if (n.dataset.f) openFile(n.dataset.f); else load(n.dataset.p);
+  });
+}
+$("#pinBtn").onclick = () => {
+  let pins = store.get("pins", []);
+  pins = pins.includes(cwd) ? pins.filter(p => p !== cwd) : [...pins, cwd];
+  store.set("pins", pins); renderSide(); renderCrumbs();
+};
+
+// ---------- toolbar
+$("#filter").oninput = render;
+$("#pdfOnly").checked = store.get("pdfOnly", false);
+$("#pdfOnly").onchange = () => { store.set("pdfOnly", $("#pdfOnly").checked); render(); };
+$("#findBtn").onclick = findPdfs;
+$("#refreshBtn").onclick = async () => { await refreshStatus(); mode === "find" ? findPdfs() : load(cwd); };
+$("#uploadBtn").onclick = () => mode === "dir" ? $("#fileInput").click() : toast("Open a folder first");
+$("#fileInput").onchange = e => upload([...e.target.files]);
+document.addEventListener("keydown", e => { if (e.key === "/" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); $("#filter").focus(); } });
+
+// ---------- upload (drag & drop)
+const list = $("#list");
+list.addEventListener("dragover", e => { e.preventDefault(); if (mode === "dir" && connected) list.classList.add("dragging"); });
+list.addEventListener("dragleave", e => { if (!list.contains(e.relatedTarget)) list.classList.remove("dragging"); });
+list.addEventListener("drop", e => { e.preventDefault(); list.classList.remove("dragging"); if (mode === "dir" && connected) upload([...e.dataTransfer.files]); });
+async function upload(files) {
+  const dir = cwd;
+  for (const [i, f] of files.entries()) {
+    toast(`Uploading ${i + 1}/${files.length}: ${f.name}`, 600000);
+    try {
+      const r = await fetch("/api/upload?dir=" + encodeURIComponent(dir), { method: "POST", headers: { "X-Filename": encodeURIComponent(f.name), "X-PhoneFiles": "1" }, body: f });
+      const j = await r.json(); if (j.error) throw new Error(j.error);
+    } catch (e) { toast(`Upload failed (${f.name}): ${e.message}`, 6000); return; }
+  }
+  toast(`Copied ${files.length} file${files.length > 1 ? "s" : ""} to phone`);
+  $("#fileInput").value = "";
+  if (cwd === dir) load(dir);
+}
+
+// ---------- connect modal
+let qrTimer = null;
+function openModal() { $("#modal").classList.add("show"); ["#autoErr", "#connErr", "#pairErr"].forEach(s => $(s).textContent = ""); }
+function closeModal() { $("#modal").classList.remove("show"); clearInterval(qrTimer); }
+$("#closeModal").onclick = closeModal;
+$("#modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+document.querySelectorAll(".tabs div").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tabs div").forEach(x => x.classList.toggle("on", x === t));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.dataset.p === t.dataset.t));
+  clearInterval(qrTimer);
+  if (t.dataset.t === "qr") startQr();
+});
+async function connectedNow() { if (await refreshStatus()) { closeModal(); toast("Phone connected"); load(cwd); return true; } return false; }
+async function busy(btn, fn) { btn.disabled = true; const t = btn.textContent; btn.textContent = "Working…"; try { await fn(); } finally { btn.disabled = false; btn.textContent = t; } }
+$("#autoBtn").onclick = e => busy(e.target, async () => {
+  $("#autoErr").textContent = "";
+  try { await api("/api/auto", {}); } catch (er) {}
+  if (!(await connectedNow())) $("#autoErr").textContent = "Couldn't find the phone. Check Wireless debugging is ON and both are on the same Wi-Fi, then try again — or pair first using the QR / code tabs.";
+});
+$("#connBtn").onclick = e => busy(e.target, async () => {
+  $("#connErr").textContent = "";
+  try { const r = await api("/api/connect", { addr: $("#connAddr").value }); if (!r.ok) throw new Error(r.message); await connectedNow(); }
+  catch (er) { $("#connErr").textContent = er.message + "\nIf this Mac was never paired, use a Pair tab first."; }
+});
+$("#pairBtn").onclick = e => busy(e.target, async () => {
+  $("#pairErr").textContent = "";
+  try {
+    const r = await api("/api/pair", { addr: $("#pairAddr").value, code: $("#pairCode").value });
+    if (!r.ok) throw new Error(r.message);
+    if (!(await connectedNow())) $("#pairErr").textContent = "Paired! Now switch to “Already paired” and press Connect.";
+  } catch (er) { $("#pairErr").textContent = er.message; }
+});
+async function startQr() {
+  $("#qrRetry").style.display = "none"; $("#qrbox").innerHTML = "";
+  const { text } = await api("/api/qr/start", {});
+  if (window.QRCode) new QRCode($("#qrbox"), { text, width: 200, height: 200 });
+  else $("#qrbox").innerHTML = '<div style="color:#333;padding:20px">QR needs internet once to load.<br>Use “Pair with code” instead.</div>';
+  $("#qrStatus").textContent = "Waiting for the phone to scan…";
+  clearInterval(qrTimer);
+  qrTimer = setInterval(async () => {
+    try {
+      const r = await api("/api/qr/poll", {});
+      if (r.status === "paired") $("#qrStatus").textContent = "Paired — connecting…";
+      if (r.status === "connected" || (r.status === "paired" && await connectedNow())) { clearInterval(qrTimer); connectedNow(); }
+      if (r.status === "expired" || r.status === "error") { clearInterval(qrTimer); $("#qrStatus").textContent = r.status === "expired" ? "Code expired." : "Pairing failed: " + r.message; $("#qrRetry").style.display = ""; }
+    } catch (e) {}
+  }, 2000);
+}
+$("#qrRetry").onclick = startQr;
+
+// ---------- start
+if (window.webkit && window.webkit.messageHandlers) $("#quitBtn").style.display = "none"; // inside the Mac app: use ⌘Q
+(async () => {
+  renderSide(); renderCrumbs();
+  for (let i = 0; i < 3 && !(await refreshStatus()); i++) await new Promise(r => setTimeout(r, 1200));
+  if (connected) load(cwd); else { render(); openModal(); }
+  setInterval(async () => { const was = connected; await refreshStatus(); if (was !== connected) connected ? load(cwd) : render(); }, 8000);
+})();
+</script>
+</body>
+</html>
